@@ -298,7 +298,15 @@ class BrainService:
         if proposal.status != "pending":
             raise BrainError(f"proposal {proposal_id} is already {proposal.status}")
         rule = self.add_rule(proposal.text, proposal.scope, priority)
-        self.store.resolve_proposal(proposal_id, PROPOSAL_APPROVED, self.now(), rule.id)
+        try:
+            self.store.resolve_proposal(proposal_id, PROPOSAL_APPROVED, self.now(), rule.id)
+        except Exception:
+            # A lost race or a failed write must not leave the new rule active.
+            # Keep it only if the approval was in fact recorded against it.
+            current = self.store.get_proposal(proposal_id)
+            if current is None or current.rule_id != rule.id:
+                self.store.retire_rule(rule.id, self.now())
+            raise
         return rule
 
     def reject_proposal(self, proposal_id: int) -> Proposal:
