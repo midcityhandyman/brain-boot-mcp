@@ -19,7 +19,8 @@ from brain_boot_mcp.seed import seed
 from brain_boot_mcp.service import BrainService
 
 DSN = os.environ.get("BRAIN_BOOT_TEST_PG_DSN", "")
-psycopg = pytest.importorskip("psycopg") if DSN else None
+if DSN:
+    pytest.importorskip("psycopg")
 pytestmark = pytest.mark.skipif(not DSN, reason="BRAIN_BOOT_TEST_PG_DSN is not set")
 
 DROP = """
